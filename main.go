@@ -24,9 +24,10 @@ func main() {
 func run() error {
 	configPath := flag.String("config", "", "path to the repo allowlist YAML file (default: ~/.config/github-pr-summarizer/repos.yaml)")
 	repo := flag.String("repo", "", "check only this repo (owner/name); the config file is ignored")
+	cwd := flag.Bool("cwd", false, "check only the GitHub repo of the current directory (its origin remote); overrides -repo and the config file")
 	flag.Parse()
 
-	cfg, err := loadConfig(*configPath, *repo)
+	cfg, err := loadConfig(*configPath, *repo, *cwd)
 	if err != nil {
 		return err
 	}
@@ -43,8 +44,13 @@ func run() error {
 	return err
 }
 
-// loadConfig uses repo when it is set. Otherwise it reads the config file.
-func loadConfig(configPath, repo string) (config.Config, error) {
+// loadConfig uses the current directory's repo when cwd is set, then repo
+// when it is set. Otherwise it reads the config file.
+func loadConfig(configPath, repo string, cwd bool) (config.Config, error) {
+	if cwd {
+		return config.FromWorkingDir()
+	}
+
 	if repo != "" {
 		return config.FromRepo(repo)
 	}

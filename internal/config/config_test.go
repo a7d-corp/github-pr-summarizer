@@ -150,3 +150,41 @@ func TestDefaultPath(t *testing.T) {
 		t.Errorf("DefaultPath() = %q, want %q", path, want)
 	}
 }
+
+func TestParseGitHubRemote(t *testing.T) {
+	tests := []struct {
+		name    string
+		url     string
+		want    string
+		wantErr bool
+	}{
+		{name: "https with .git", url: "https://github.com/a7d-corp/github-pr-summarizer.git", want: "a7d-corp/github-pr-summarizer"},
+		{name: "https without .git", url: "https://github.com/a7d-corp/github-pr-summarizer", want: "a7d-corp/github-pr-summarizer"},
+		{name: "https with trailing slash", url: "https://github.com/a7d-corp/github-pr-summarizer/", want: "a7d-corp/github-pr-summarizer"},
+		{name: "scp-style ssh", url: "git@github.com:a7d-corp/github-pr-summarizer.git", want: "a7d-corp/github-pr-summarizer"},
+		{name: "ssh url", url: "ssh://git@github.com/a7d-corp/github-pr-summarizer.git", want: "a7d-corp/github-pr-summarizer"},
+		{name: "surrounding whitespace", url: "  git@github.com:a7d-corp/github-pr-summarizer.git\n", want: "a7d-corp/github-pr-summarizer"},
+		{name: "gitlab host", url: "https://gitlab.com/a7d-corp/github-pr-summarizer.git", wantErr: true},
+		{name: "github lookalike host", url: "https://notgithub.com/a/b.git", wantErr: true},
+		{name: "missing name", url: "https://github.com/a7d-corp", wantErr: true},
+		{name: "empty", url: "", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ParseGitHubRemote(tt.url)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("ParseGitHubRemote(%q) = %q, expected error", tt.url, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("ParseGitHubRemote(%q) unexpected error: %v", tt.url, err)
+			}
+			if got != tt.want {
+				t.Errorf("ParseGitHubRemote(%q) = %q, want %q", tt.url, got, tt.want)
+			}
+		})
+	}
+}
